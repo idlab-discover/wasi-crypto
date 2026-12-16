@@ -22,12 +22,12 @@ interface signatures-managed {
   ///
   /// The function returns the `unsupported_feature` error code if secrets management facilities are not supported by the host,
   /// or `unsupported_algorithm` if the host does not support the algorithm or cannot create a key pair for it.
-  generate-managed: func(secrets-manager: borrow<secrets-manager>, algorithm: string, options: option<borrow<signature-options>>) -> result<signature-keypair, crypto-errno>;
+  generate-managed: async func(secrets-manager: borrow<secrets-manager>, algorithm: string, options: option<borrow<signature-options>>) -> result<signature-keypair, crypto-errno>;
 
   /// Store a key pair into the secrets manager.
   ///
   /// On success, the function returns the key pair identifier.
-  store-managed: func(secrets-manager: borrow<secrets-manager>, kp: borrow<signature-keypair>) -> result<kp-id, crypto-errno>;
+  store-managed: async func(secrets-manager: borrow<secrets-manager>, kp: borrow<signature-keypair>) -> result<kp-id, crypto-errno>;
 
   /// Replace a managed key pair.
   ///
@@ -47,17 +47,17 @@ interface signatures-managed {
   /// Finally, `prohibited_operation` can be returned if `kp-new` wasn't created by the secrets manager, and the secrets manager prohibits imported keys.
   ///
   /// If the operation succeeded, the new version is returned.
-  replace-managed: func(secrets-manager: borrow<secrets-manager>, kp-old: signature-keypair, kp-new: borrow<signature-keypair>) -> result<version, crypto-errno>;
+  replace-managed: async func(secrets-manager: borrow<secrets-manager>, kp-old: signature-keypair, kp-new: borrow<signature-keypair>) -> result<version, crypto-errno>;
 
   /// Return the key pair identifier and version of a managed key pair.
   ///
   /// If the key pair is not managed, `unsupported_feature` is returned instead.
-  id: func(kp: borrow<signature-keypair>) -> result<tuple<kp-id, version>, crypto-errno>;
+  id: async func(kp: borrow<signature-keypair>) -> result<tuple<kp-id, version>, crypto-errno>;
 
   /// Return a managed key pair from a key identifier.
   ///
   /// `kp-version` can be set to `version.latest` to retrieve the most recent version of a key pair.
   ///
   /// If no key pair matching the provided information is found, `not_found` is returned instead.
-  from-id: func(secrets-manager: borrow<secrets-manager>, kp-id: kp-id, kp-version: version) -> result<signature-keypair, crypto-errno>;
+  from-id: async func(secrets-manager: borrow<secrets-manager>, kp-id: kp-id, kp-version: version) -> result<signature-keypair, crypto-errno>;
 }

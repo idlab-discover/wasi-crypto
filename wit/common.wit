@@ -125,13 +125,6 @@ interface common {
     /// Non-generic options are required and must be given by building an options set (e.g. `symmetric-options`) and giving that object to functions instantiating that algorithm.
     parameters-missing,
 
-    /// A requested computation is not done yet, and additional calls to the function are required.
-    ///
-    /// Some functions, such as functions generating key pairs and password stretching functions, can take a long time to complete.
-    ///
-    /// In order to avoid a host call to be blocked for too long, these functions can return prematurely, requiring additional calls with the same parameters until they complete.
-    in-progress,
-
     /// Multiple keys have been provided, but they do not share the same type.
     ///
     /// This error is returned when trying to build a key pair from a public key and a secret key that were created for different and incompatible algorithms.

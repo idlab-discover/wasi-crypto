@@ -20,24 +20,24 @@ interface signatures-batch {
   /// Example usage:
   ///
   /// ```rust
-  /// let kp = SignatureKeypair::import("Ed25519", encoded_keypair, KeypairEncoding::Raw)?;
+  /// let kp = SignatureKeypair::import("Ed25519", encoded_keypair, KeypairEncoding::Raw).await?;
   ///
-  /// let state1 = SignatureState::open(&kp, None)?;
-  /// state1.update(b"message part 1")?;
-  /// state1.update(b"message part 2")?;
+  /// let state1 = SignatureState::open(&kp, None).await?;
+  /// state1.update(b"message part 1").await?;
+  /// state1.update(b"message part 2").await?;
   ///
-  /// let state2 = SignatureState::open(&kp, None)?;
-  /// state2.update(b"message part 1")?;
-  /// state2.update(b"message part 2")?;
+  /// let state2 = SignatureState::open(&kp, None).await?;
+  /// state2.update(b"message part 1").await?;
+  /// state2.update(b"message part 2").await?;
   ///
-  /// let results = signatures_batch::sign(&[&state1, &state2])?;
+  /// let results = signatures_batch::sign(&[&state1, &state2]).await?;
   ///
   /// for result in results {
   ///     let signature = result?;
-  ///     let raw_signature = signature.export(SignatureEncoding::Raw)?;
+  ///     let raw_signature = signature.export(SignatureEncoding::Raw).await?;
   /// }
   /// ```
-  sign: func(states: list<borrow<signature-state>>) -> result<list<result<signature, crypto-errno>>, crypto-errno>;
+  sign: async func(states: list<borrow<signature-state>>) -> result<list<result<signature, crypto-errno>>, crypto-errno>;
 
   /// Verify a batch of signatures.
   ///
@@ -58,17 +58,17 @@ interface signatures-batch {
   /// Example usage:
   ///
   /// ```rust
-  /// let pk = SignaturePublickey::import("Ed25519", encoded_pk, PublickeyEncoding::Raw)?;
+  /// let pk = SignaturePublickey::import("Ed25519", encoded_pk, PublickeyEncoding::Raw).await?;
   ///
-  /// let state1 = SignatureVerificationState::open(&pk, None)?;
-  /// state1.update(b"message part 1")?;
-  /// state1.update(b"message part 2")?;
+  /// let state1 = SignatureVerificationState::open(&pk, None).await?;
+  /// state1.update(b"message part 1").await?;
+  /// state1.update(b"message part 2").await?;
   ///
-  /// let state2 = SignatureVerificationState::open(&pk, None)?;
-  /// state2.update(b"message part 1")?;
-  /// state2.update(b"message part 2")?;
+  /// let state2 = SignatureVerificationState::open(&pk, None).await?;
+  /// state2.update(b"message part 1").await?;
+  /// state2.update(b"message part 2").await?;
   ///
-  /// let results = signatures_batch::verify(&[(&state1, &signature1), (&state2, &signature2)])?;
+  /// let results = signatures_batch::verify(&[(&state1, &signature1), (&state2, &signature2)]).await?;
   /// ```
-  verify: func(states: list<tuple<borrow<signature-verification-state>, borrow<signature>>>) -> result<list<result<_, crypto-errno>>, crypto-errno>;
+  verify: async func(states: list<tuple<borrow<signature-verification-state>, borrow<signature>>>) -> result<list<result<_, crypto-errno>>, crypto-errno>;
 }

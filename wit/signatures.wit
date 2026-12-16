@@ -48,15 +48,14 @@ interface signatures {
     ///
     /// The function may also return `unsupported_algorithm` if the algorithm is not supported by the host.
     ///
-    /// Finally, if generating that type of key pair is an expensive operation, the function may return `in_progress`.
-    /// In that case, the guest should retry with the same parameters until the function completes.
+    /// Finally, if generating that type of key pair is an expensive operation, the function can take a long time to complete.
     ///
     /// Example usage:
     ///
     /// ```rust
-    /// let kp = SignatureKeypair::generate("RSA_PKCS1_2048_SHA256", None)?;
+    /// let kp = SignatureKeypair::generate("RSA_PKCS1_2048_SHA256", None).await?;
     /// ```
-    generate: static func(algorithm: string, options: option<borrow<signature-options>>) -> result<signature-keypair, crypto-errno>;
+    generate: static async func(algorithm: string, options: option<borrow<signature-options>>) -> result<signature-keypair, crypto-errno>;
 
     /// Import a key pair.
     ///
@@ -69,25 +68,25 @@ interface signatures {
     /// Example usage:
     ///
     /// ```rust
-    /// let kp = SignatureKeypair::import("RSA_PKCS1_2048_SHA256", encoded, KeypairEncoding::Pkcs8)?;
+    /// let kp = SignatureKeypair::import("RSA_PKCS1_2048_SHA256", encoded, KeypairEncoding::Pkcs8).await?;
     /// ```
-    %import: static func(algorithm: string, encoded: list<u8>, encoding: keypair-encoding) -> result<signature-keypair, crypto-errno>;
+    %import: static async func(algorithm: string, encoded: list<u8>, encoding: keypair-encoding) -> result<signature-keypair, crypto-errno>;
 
     /// Create a key pair from a public key and a secret key.
     ///
     /// The function returns `incompatible_keys` if the keys were created for incompatible algorithms.
-    from-pk-and-sk: static func(publickey: borrow<signature-publickey>, secretkey: borrow<signature-secretkey>) -> result<signature-keypair, crypto-errno>;
+    from-pk-and-sk: static async func(publickey: borrow<signature-publickey>, secretkey: borrow<signature-secretkey>) -> result<signature-keypair, crypto-errno>;
 
     /// Export a key pair as the given encoding format.
     ///
     /// May return `prohibited_operation` if this operation is denied or `unsupported_encoding` if the encoding is not supported.
-    %export: func(encoding: keypair-encoding) -> result<list<u8>, crypto-errno>;
+    %export: async func(encoding: keypair-encoding) -> result<list<u8>, crypto-errno>;
 
     /// Get the public key of a key pair.
-    publickey: func() -> result<signature-publickey, crypto-errno>;
+    publickey: async func() -> result<signature-publickey, crypto-errno>;
 
     /// Get the secret key of a key pair.
-    secretkey: func() -> result<signature-secretkey, crypto-errno>;
+    secretkey: async func() -> result<signature-secretkey, crypto-errno>;
   }
 
   /// A public key, for signature verification.
@@ -103,24 +102,24 @@ interface signatures {
     /// Example usage:
     ///
     /// ```rust
-    /// let pk = SignaturePublickey::import("ECDSA_P256_SHA256", encoded, PublickeyEncoding::Sec)?;
+    /// let pk = SignaturePublickey::import("ECDSA_P256_SHA256", encoded, PublickeyEncoding::Sec).await?;
     /// ```
-    %import: static func(algorithm: string, encoded: list<u8>, encoding: publickey-encoding) -> result<signature-publickey, crypto-errno>;
+    %import: static async func(algorithm: string, encoded: list<u8>, encoding: publickey-encoding) -> result<signature-publickey, crypto-errno>;
 
     /// Compute the public key for a secret key.
-    from-secretkey: static func(sk: borrow<signature-secretkey>) -> result<signature-publickey, crypto-errno>;
+    from-secretkey: static async func(sk: borrow<signature-secretkey>) -> result<signature-publickey, crypto-errno>;
 
     /// Export a public key as the given encoding format.
     ///
     /// May return `unsupported_encoding` if the encoding is not supported.
-    %export: func(encoding: publickey-encoding) -> result<list<u8>, crypto-errno>;
+    %export: async func(encoding: publickey-encoding) -> result<list<u8>, crypto-errno>;
 
     /// Check that a public key is valid and in canonical form.
     ///
     /// This function may perform stricter checks than those made during importation at the expense of additional CPU cycles.
     ///
     /// The function returns `invalid_key` if the public key didn't pass the checks.
-    verify: func() -> result<_, crypto-errno>;
+    verify: async func() -> result<_, crypto-errno>;
   }
 
   /// A secret key, for signatures.
@@ -132,12 +131,12 @@ interface signatures {
     /// It may also return `invalid_key` if the key doesn't appear to match the supplied algorithm.
     ///
     /// Finally, the function may return `unsupported_algorithm` if the algorithm is not supported by the host.
-    %import: static func(algorithm: string, encoded: list<u8>, encoding: secretkey-encoding) -> result<signature-secretkey, crypto-errno>;
+    %import: static async func(algorithm: string, encoded: list<u8>, encoding: secretkey-encoding) -> result<signature-secretkey, crypto-errno>;
 
     /// Export a secret key as the given encoding format.
     ///
     /// May return `unsupported_encoding` if the encoding is not supported.
-    %export: func(encoding: secretkey-encoding) -> result<list<u8>, crypto-errno>;
+    %export: async func(encoding: secretkey-encoding) -> result<list<u8>, crypto-errno>;
   }
 
   /// A signature.
@@ -153,16 +152,16 @@ interface signatures {
     /// Example usage:
     ///
     /// ```rust
-    /// let signature = Signature::import("ECDSA_P256_SHA256", encoded, SignatureEncoding::Der)?;
+    /// let signature = Signature::import("ECDSA_P256_SHA256", encoded, SignatureEncoding::Der).await?;
     /// ```
-    %import: static func(algorithm: string, encoded: list<u8>, encoding: signature-encoding) -> result<signature, crypto-errno>;
+    %import: static async func(algorithm: string, encoded: list<u8>, encoding: signature-encoding) -> result<signature, crypto-errno>;
 
     /// Export a signature.
     ///
     /// This function exports a signature object using the specified encoding.
     ///
     /// May return `unsupported_encoding` if the signature cannot be encoded into the given format.
-    %export: func(encoding: signature-encoding) -> result<list<u8>, crypto-errno>;
+    %export: async func(encoding: signature-encoding) -> result<list<u8>, crypto-errno>;
   }
 
   /// A state to absorb data to be signed.
@@ -190,12 +189,12 @@ interface signatures {
     /// Example usage - signature creation
     ///
     /// ```rust
-    /// let kp = SignatureKeypair::import("Ed25519ph", encoded_keypair, KeypairEncoding::Raw)?;
-    /// let state = SignatureState::open(&kp, None)?;
-    /// state.update(b"message part 1")?;
-    /// state.update(b"message part 2")?;
-    /// let signature = state.sign()?;
-    /// let raw_signature = signature.export(SignatureEncoding::Raw)?;
+    /// let kp = SignatureKeypair::import("Ed25519ph", encoded_keypair, KeypairEncoding::Raw).await?;
+    /// let state = SignatureState::open(&kp, None).await?;
+    /// state.update(b"message part 1").await?;
+    /// state.update(b"message part 2").await?;
+    /// let signature = state.sign().await?;
+    /// let raw_signature = signature.export(SignatureEncoding::Raw).await?;
     /// ```
     ///
     /// Example usage - signature creation with a context
@@ -203,18 +202,18 @@ interface signatures {
     /// ```rust
     /// let options = SignatureOptions::new();
     /// options.set("context", b"example.com/invoices/v1")?;
-    /// let state = SignatureState::open(&kp, Some(&options))?;
-    /// state.update(b"message")?;
-    /// let signature = state.sign()?;
+    /// let state = SignatureState::open(&kp, Some(&options)).await?;
+    /// state.update(b"message").await?;
+    /// let signature = state.sign().await?;
     /// ```
-    open: static func(kp: borrow<signature-keypair>, options: option<borrow<signature-options>>) -> result<signature-state, crypto-errno>;
+    open: static async func(kp: borrow<signature-keypair>, options: option<borrow<signature-options>>) -> result<signature-state, crypto-errno>;
 
     /// Absorb data into the signature state.
     ///
     /// This function may return `unsupported_feature` if the selected algorithm doesn't support incremental updates,
     /// or if `signature-state.sign` has already been called on this state (e.g. pure Ed25519, which does not support
     /// re-feeding data after a signature has been produced).
-    update: func(input: list<u8>) -> result<_, crypto-errno>;
+    update: async func(input: list<u8>) -> result<_, crypto-errno>;
 
     /// Compute a signature for all the data collected up to that point.
     ///
@@ -222,7 +221,7 @@ interface signatures {
     ///
     /// Signatures may be randomized: signing the same data twice doesn't necessarily return the same signature.
     /// The function returns `rng_error` if random bytes are needed and the host cannot get them.
-    sign: func() -> result<signature, crypto-errno>;
+    sign: async func() -> result<signature, crypto-errno>;
   }
 
   /// A state to absorb signed data to be verified.
@@ -240,18 +239,18 @@ interface signatures {
     /// Example usage - signature verification:
     ///
     /// ```rust
-    /// let pk = SignaturePublickey::import("ECDSA_P256_SHA256", encoded_pk, PublickeyEncoding::Sec)?;
-    /// let signature = Signature::import("ECDSA_P256_SHA256", encoded_sig, SignatureEncoding::Der)?;
-    /// let state = SignatureVerificationState::open(&pk, None)?;
-    /// state.update(b"message")?;
-    /// state.verify(&signature)?;
+    /// let pk = SignaturePublickey::import("ECDSA_P256_SHA256", encoded_pk, PublickeyEncoding::Sec).await?;
+    /// let signature = Signature::import("ECDSA_P256_SHA256", encoded_sig, SignatureEncoding::Der).await?;
+    /// let state = SignatureVerificationState::open(&pk, None).await?;
+    /// state.update(b"message").await?;
+    /// state.verify(&signature).await?;
     /// ```
-    open: static func(pk: borrow<signature-publickey>, options: option<borrow<signature-options>>) -> result<signature-verification-state, crypto-errno>;
+    open: static async func(pk: borrow<signature-publickey>, options: option<borrow<signature-options>>) -> result<signature-verification-state, crypto-errno>;
 
     /// Absorb data into the signature verification state.
     ///
     /// This function may return `unsupported_feature` if the selected algorithm doesn't support incremental updates.
-    update: func(input: list<u8>) -> result<_, crypto-errno>;
+    update: async func(input: list<u8>) -> result<_, crypto-errno>;
 
     /// Check that the given signature verifies for the data collected up to that point.
     ///
@@ -260,6 +259,6 @@ interface signatures {
     /// The function returns `verification_failed` if the signature doesn't verify for that data.
     ///
     /// It returns `invalid_signature` if the signature cannot be valid for that key whatever the data is, for example because it was imported for a different algorithm.
-    verify: func(signature: borrow<signature>) -> result<_, crypto-errno>;
+    verify: async func(signature: borrow<signature>) -> result<_, crypto-errno>;
   }
 }

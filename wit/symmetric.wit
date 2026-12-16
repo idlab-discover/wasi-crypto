@@ -18,7 +18,7 @@ interface symmetric {
     /// let options = SymmetricOptions::new();
     /// options.set("context", context)?;
     /// options.set_u64("threads", 4)?;
-    /// let state = SymmetricState::open("BLAKE3", None, Some(&options))?;
+    /// let state = SymmetricState::open("BLAKE3", None, Some(&options)).await?;
     /// ```
     constructor();
 
@@ -48,21 +48,21 @@ interface symmetric {
     /// `options` can be `None` to use the default parameters, or an algorithm-specific set of parameters to override.
     ///
     /// This function may return `unsupported_feature` if key generation is not supported by the host for the chosen algorithm, or `unsupported_algorithm` if the algorithm is not supported by the host.
-    generate: static func(algorithm: string, options: option<borrow<symmetric-options>>) -> result<symmetric-key, crypto-errno>;
+    generate: static async func(algorithm: string, options: option<borrow<symmetric-options>>) -> result<symmetric-key, crypto-errno>;
 
     /// Create a symmetric key from raw material.
     ///
     /// The algorithm is internally stored along with the key, and trying to use the key with an operation expecting a different algorithm will return `invalid_key`.
     ///
     /// The function may also return `unsupported_algorithm` if the algorithm is not supported by the host.
-    %import: static func(algorithm: string, raw: list<u8>) -> result<symmetric-key, crypto-errno>;
+    %import: static async func(algorithm: string, raw: list<u8>) -> result<symmetric-key, crypto-errno>;
 
     /// Export a symmetric key as raw material.
     ///
     /// This is mainly useful to export a managed key.
     ///
     /// May return `prohibited_operation` if this operation is denied.
-    %export: func() -> result<list<u8>, crypto-errno>;
+    %export: async func() -> result<list<u8>, crypto-errno>;
   }
 
   /// A state to perform symmetric operations.
@@ -84,7 +84,7 @@ interface symmetric {
     /// let options = SymmetricOptions::new();
     /// options.set("context", b"My application")?;
     /// options.set_u64("fanout", 16)?;
-    /// let state = SymmetricState::open("BLAKE2B-512", None, Some(&options))?;
+    /// let state = SymmetricState::open("BLAKE2B-512", None, Some(&options)).await?;
     /// ```
     ///
     /// If some parameters are mandatory but were not set, the `parameters_missing` error code will be returned.
@@ -103,41 +103,41 @@ interface symmetric {
     /// - **Hashing**
     ///
     /// ```rust
-    /// let state = SymmetricState::open("SHA-256", None, None)?;
-    /// state.absorb(b"data")?;
-    /// state.absorb(b"more_data")?;
-    /// let digest = state.squeeze(32)?;
+    /// let state = SymmetricState::open("SHA-256", None, None).await?;
+    /// state.absorb(b"data").await?;
+    /// state.absorb(b"more_data").await?;
+    /// let digest = state.squeeze(32).await?;
     /// ```
     ///
     /// - **MAC**
     ///
     /// ```rust
-    /// let key = SymmetricKey::import("HMAC/SHA-512", b"key")?;
-    /// let state = SymmetricState::open("HMAC/SHA-512", Some(&key), None)?;
-    /// state.absorb(b"data")?;
-    /// state.absorb(b"more_data")?;
-    /// let computed_tag = state.squeeze_tag()?;
+    /// let key = SymmetricKey::import("HMAC/SHA-512", b"key").await?;
+    /// let state = SymmetricState::open("HMAC/SHA-512", Some(&key), None).await?;
+    /// state.absorb(b"data").await?;
+    /// state.absorb(b"more_data").await?;
+    /// let computed_tag = state.squeeze_tag().await?;
     /// let raw_tag = SymmetricTag::pull(computed_tag);
     /// ```
     ///
     /// Verification:
     ///
     /// ```rust
-    /// let state = SymmetricState::open("HMAC/SHA-512", Some(&key), None)?;
-    /// state.absorb(b"data")?;
-    /// state.absorb(b"more_data")?;
-    /// let computed_tag = state.squeeze_tag()?;
+    /// let state = SymmetricState::open("HMAC/SHA-512", Some(&key), None).await?;
+    /// state.absorb(b"data").await?;
+    /// state.absorb(b"more_data").await?;
+    /// let computed_tag = state.squeeze_tag().await?;
     /// computed_tag.verify(expected_raw_tag)?;
     /// ```
     ///
     /// - **Tuple hashing**
     ///
     /// ```rust
-    /// let state = SymmetricState::open("TupleHashXOF256", None, None)?;
-    /// state.absorb(b"value 1")?;
-    /// state.absorb(b"value 2")?;
-    /// state.absorb(b"value 3")?;
-    /// let out = state.squeeze(64)?;
+    /// let state = SymmetricState::open("TupleHashXOF256", None, None).await?;
+    /// state.absorb(b"value 1").await?;
+    /// state.absorb(b"value 2").await?;
+    /// state.absorb(b"value 3").await?;
+    /// let out = state.squeeze(64).await?;
     /// ```
     /// Unlike MACs and regular hash functions, inputs are domain separated instead of being concatenated.
     ///
@@ -146,28 +146,28 @@ interface symmetric {
     /// Extract:
     ///
     /// ```rust
-    /// let key = SymmetricKey::import("HKDF-EXTRACT/SHA-512", b"key")?;
-    /// let state = SymmetricState::open("HKDF-EXTRACT/SHA-512", Some(&key), None)?;
-    /// state.absorb(b"salt")?;
-    /// let prk = state.squeeze_key("HKDF-EXPAND/SHA-512")?;
+    /// let key = SymmetricKey::import("HKDF-EXTRACT/SHA-512", b"key").await?;
+    /// let state = SymmetricState::open("HKDF-EXTRACT/SHA-512", Some(&key), None).await?;
+    /// state.absorb(b"salt").await?;
+    /// let prk = state.squeeze_key("HKDF-EXPAND/SHA-512").await?;
     /// ```
     ///
     /// Expand:
     ///
     /// ```rust
-    /// let state = SymmetricState::open("HKDF-EXPAND/SHA-512", Some(&prk), None)?;
-    /// state.absorb(b"info")?;
-    /// let subkey = state.squeeze(32)?;
+    /// let state = SymmetricState::open("HKDF-EXPAND/SHA-512", Some(&prk), None).await?;
+    /// state.absorb(b"info").await?;
+    /// let subkey = state.squeeze(32).await?;
     /// ```
     ///
     /// - **Key derivation using a XOF**
     ///
     /// ```rust
-    /// let key = SymmetricKey::import("BLAKE3", b"key")?;
-    /// let state = SymmetricState::open("BLAKE3", Some(&key), None)?;
-    /// state.absorb(b"context")?;
-    /// let subkey1 = state.squeeze(32)?;
-    /// let subkey2 = state.squeeze(32)?;
+    /// let key = SymmetricKey::import("BLAKE3", b"key").await?;
+    /// let state = SymmetricState::open("BLAKE3", Some(&key), None).await?;
+    /// state.absorb(b"context").await?;
+    /// let subkey1 = state.squeeze(32).await?;
+    /// let subkey2 = state.squeeze(32).await?;
     /// ```
     ///
     /// - **Password hashing**
@@ -178,54 +178,54 @@ interface symmetric {
     /// options.set_u64("ops_limit", 5)?;
     /// options.set_u64("parallelism", 8)?;
     ///
-    /// let state = SymmetricState::open("ARGON2-ID-13", None, Some(&options))?;
-    /// state.absorb(b"password")?;
+    /// let state = SymmetricState::open("ARGON2-ID-13", None, Some(&options)).await?;
+    /// state.absorb(b"password").await?;
     ///
-    /// let pw_str_tag = state.squeeze_tag()?;
+    /// let pw_str_tag = state.squeeze_tag().await?;
     /// let pw_str = SymmetricTag::pull(pw_str_tag);
     /// ```
     ///
     /// - **AEAD encryption with an explicit nonce**
     ///
     /// ```rust
-    /// let key = SymmetricKey::generate("AES-256-GCM", None)?;
+    /// let key = SymmetricKey::generate("AES-256-GCM", None).await?;
     ///
     /// let options = SymmetricOptions::new();
     /// options.set("nonce", nonce)?;
     ///
-    /// let state = SymmetricState::open("AES-256-GCM", Some(&key), Some(&options))?;
-    /// state.absorb(b"additional data")?;
-    /// let ciphertext_and_tag = state.encrypt(b"test")?;
+    /// let state = SymmetricState::open("AES-256-GCM", Some(&key), Some(&options)).await?;
+    /// state.absorb(b"additional data").await?;
+    /// let ciphertext_and_tag = state.encrypt(b"test").await?;
     /// ```
     ///
     /// - **AEAD encryption with automatic nonce generation**
     ///
     /// ```rust
-    /// let key = SymmetricKey::generate("AES-256-GCM-SIV", None)?;
-    /// let state = SymmetricState::open("AES-256-GCM-SIV", Some(&key), None)?;
+    /// let key = SymmetricKey::generate("AES-256-GCM-SIV", None).await?;
+    /// let state = SymmetricState::open("AES-256-GCM-SIV", Some(&key), None).await?;
     ///
     /// let nonce = state.options_get("nonce")?;
     ///
-    /// state.absorb(b"additional data")?;
-    /// let ciphertext_and_tag = state.encrypt(b"test")?;
+    /// state.absorb(b"additional data").await?;
+    /// let ciphertext_and_tag = state.encrypt(b"test").await?;
     /// ```
     ///
     /// - **Session authenticated modes**
     ///
     /// ```rust
-    /// let key = SymmetricKey::generate("XOODYAK-128", None)?;
-    /// let state = SymmetricState::open("XOODYAK-128", Some(&key), None)?;
-    /// state.absorb(b"data")?;
-    /// let ciphertext_and_tag = state.encrypt(b"abcd")?;
-    /// state.absorb(b"more data")?;
-    /// let out = state.squeeze(32)?;
-    /// let out2 = state.squeeze(32)?;
-    /// state.ratchet()?;
-    /// state.absorb(b"more data")?;
-    /// let next_key = state.squeeze_key("XOODYAK-128")?;
+    /// let key = SymmetricKey::generate("XOODYAK-128", None).await?;
+    /// let state = SymmetricState::open("XOODYAK-128", Some(&key), None).await?;
+    /// state.absorb(b"data").await?;
+    /// let ciphertext_and_tag = state.encrypt(b"abcd").await?;
+    /// state.absorb(b"more data").await?;
+    /// let out = state.squeeze(32).await?;
+    /// let out2 = state.squeeze(32).await?;
+    /// state.ratchet().await?;
+    /// state.absorb(b"more data").await?;
+    /// let next_key = state.squeeze_key("XOODYAK-128").await?;
     /// // ...
     /// ```
-    open: static func(algorithm: string, key: option<borrow<symmetric-key>>, options: option<borrow<symmetric-options>>) -> result<symmetric-state, crypto-errno>;
+    open: static async func(algorithm: string, key: option<borrow<symmetric-key>>, options: option<borrow<symmetric-options>>) -> result<symmetric-state, crypto-errno>;
 
     /// Retrieve a parameter from the current state.
     ///
@@ -246,7 +246,7 @@ interface symmetric {
     /// Clone a symmetric state.
     ///
     /// The function clones the internal state, assigns a new handle to it and returns the new handle.
-    clone: func() -> result<symmetric-state, crypto-errno>;
+    clone: async func() -> result<symmetric-state, crypto-errno>;
 
     /// Absorb data into the state.
     ///
@@ -260,7 +260,7 @@ interface symmetric {
     /// If the chosen algorithm doesn't accept input data, the `invalid_operation` error code is returned.
     ///
     /// If too much data has been fed for the algorithm, `overflow` may be thrown.
-    absorb: func(data: list<u8>) -> result<_, crypto-errno>;
+    absorb: async func(data: list<u8>) -> result<_, crypto-errno>;
 
     /// Squeeze bytes from the state.
     ///
@@ -273,9 +273,8 @@ interface symmetric {
     ///
     /// Other kinds of algorithms may return `invalid_operation` instead.
     ///
-    /// For password-stretching functions, the function may return `in_progress`.
-    /// In that case, the guest should retry with the same parameters until the function completes.
-    squeeze: func(out-len: size) -> result<list<u8>, crypto-errno>;
+    /// For password-stretching functions, the function can take a long time to complete.
+    squeeze: async func(out-len: size) -> result<list<u8>, crypto-errno>;
 
     /// Compute and return a tag for all the data injected into the state so far.
     ///
@@ -285,9 +284,8 @@ interface symmetric {
     ///
     /// Other kinds of algorithms may return `invalid_operation` instead.
     ///
-    /// For password-stretching functions, the function may return `in_progress`.
-    /// In that case, the guest should retry with the same parameters until the function completes.
-    squeeze-tag: func() -> result<symmetric-tag, crypto-errno>;
+    /// For password-stretching functions, the function can take a long time to complete.
+    squeeze-tag: async func() -> result<symmetric-tag, crypto-errno>;
 
     /// Use the current state to produce a key for a target algorithm.
     ///
@@ -295,7 +293,7 @@ interface symmetric {
     /// For session-based authentication encryption, this returns a key that can be used to resume a session without storing a nonce.
     ///
     /// `invalid_operation` is returned for algorithms not supporting this operation.
-    squeeze-key: func(algorithm: string) -> result<symmetric-key, crypto-errno>;
+    squeeze-key: async func(algorithm: string) -> result<symmetric-key, crypto-errno>;
 
     /// Return the maximum length of an authentication tag for the current algorithm.
     ///
@@ -315,7 +313,7 @@ interface symmetric {
     /// The function returns the ciphertext along with the tag.
     ///
     /// `invalid_operation` is returned for algorithms not supporting encryption.
-    encrypt: func(data: list<u8>) -> result<list<u8>, crypto-errno>;
+    encrypt: async func(data: list<u8>) -> result<list<u8>, crypto-errno>;
 
     /// Encrypt data, with a detached tag.
     ///
@@ -326,7 +324,7 @@ interface symmetric {
     /// The function returns the ciphertext and tag.
     ///
     /// `invalid_operation` is returned for algorithms not supporting encryption.
-    encrypt-detached: func(data: list<u8>) -> result<tuple<list<u8>, symmetric-tag>, crypto-errno>;
+    encrypt-detached: async func(data: list<u8>) -> result<tuple<list<u8>, symmetric-tag>, crypto-errno>;
 
     /// Decrypt data with an attached tag.
     ///
@@ -345,7 +343,7 @@ interface symmetric {
     /// `invalid_tag` is returned if the tag didn't verify.
     ///
     /// `invalid_operation` is returned for algorithms not supporting decryption.
-    decrypt: func(data: list<u8>, out-len: size) -> result<list<u8>, crypto-errno>;
+    decrypt: async func(data: list<u8>, out-len: size) -> result<list<u8>, crypto-errno>;
 
     /// Decrypt data, with a detached tag.
     ///
@@ -360,14 +358,14 @@ interface symmetric {
     /// `invalid_tag` is returned if the tag verification failed.
     ///
     /// `invalid_operation` is returned for algorithms not supporting decryption.
-    decrypt-detached: func(data: list<u8>, raw-tag: list<u8>) -> result<list<u8>, crypto-errno>;
+    decrypt-detached: async func(data: list<u8>, raw-tag: list<u8>) -> result<list<u8>, crypto-errno>;
 
     /// Make it impossible to recover the previous state.
     ///
     /// This operation is supported by some systems keeping a rolling state over an entire session, for forward security.
     ///
     /// `invalid_operation` is returned for algorithms not supporting ratcheting.
-    ratchet: func() -> result<_, crypto-errno>;
+    ratchet: async func() -> result<_, crypto-errno>;
   }
 
   /// An authentication tag.
@@ -405,10 +403,10 @@ interface symmetric {
     /// Example usage:
     ///
     /// ```rust
-    /// let key = SymmetricKey::import("HMAC/SHA-256", b"key")?;
-    /// let state = SymmetricState::open("HMAC/SHA-256", Some(&key), None)?;
-    /// state.absorb(b"data")?;
-    /// let computed_tag = state.squeeze_tag()?;
+    /// let key = SymmetricKey::import("HMAC/SHA-256", b"key").await?;
+    /// let state = SymmetricState::open("HMAC/SHA-256", Some(&key), None).await?;
+    /// state.absorb(b"data").await?;
+    /// let computed_tag = state.squeeze_tag().await?;
     /// computed_tag.verify(expected_raw_tag)?;
     /// ```
     verify: func(expected-raw-tag: list<u8>) -> result<_, crypto-errno>;

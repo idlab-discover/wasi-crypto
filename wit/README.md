@@ -102,5 +102,7 @@ Since version 0.14.0, the WIT uses what WASI 0.3 offers.
 
 | WITX | WIT | Notes |
 | ---- | --- | ----- |
+| `in_progress`, and calling the function again with the same parameters | `async func` | For key pair generation and password stretching. The caller waits for the result instead of polling, so the `in-progress` error code was removed. |
+| Other functions that access a key, or compute something with a key or a state | `async func` | They may have to wait for a hardware accelerator, a hardware security module or a key store. A function that isn't `async` traps if it has to wait, and making it `async` later would be a breaking change. |
 | `timestamp` | `wasi:clocks/system-clock.instant` | Reuses the existing WASI type. |
 
