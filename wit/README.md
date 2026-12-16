@@ -104,8 +104,21 @@ Since version 0.14.0, the WIT uses what WASI 0.3 offers.
 | ---- | --- | ----- |
 | `in_progress`, and calling the function again with the same parameters | `async func` | For key pair generation and password stretching. The caller waits for the result instead of polling, so the `in-progress` error code was removed. |
 | Other functions that access a key, or compute something with a key or a state | `async func` | They may have to wait for a hardware accelerator, a hardware security module or a key store. A function that isn't `async` traps if it has to wait, and making it `async` later would be a breaking change. |
+| `symmetric_state_absorb`, `signature_state_update` and `signature_verification_state_update` | `absorb` and `update` with a `list<u8>`, or `absorb-via-stream` and `update-via-stream` with a `stream<u8>` | See [Streams](#streams). |
 | `timestamp` | `wasi:clocks/system-clock.instant` | Reuses the existing WASI type. |
 | `$crypto_errno` | `error-code` | The name that `wasi:filesystem`, `wasi:sockets` and `wasi:http` use. |
+
+#### Streams
+
+Functions take and return a `list<u8>`, because most data, such as keys, signatures and secrets, is small.
+A few also have a `stream<u8>` variant for long data.
+`decrypt` has none, because it must not return any plaintext before the tag is verified.
+
+**Input.** `absorb-via-stream` and `update-via-stream` count as a single `absorb` or `update` of the whole stream.
+Its chunks carry no meaning, because the Component Model splits a stream wherever the writer's and the reader's buffers meet.
+So a long input can arrive in pieces and still be one tuple of a Tuplehash-like construction, and a guest can pass on a stream from another interface, such as a `wasi:filesystem` file or a `wasi:http` body, without reading it.
+Whether the host needs the whole input in memory depends on the algorithm: a hash function processes it as it arrives, while Ed25519 signing reads the message twice, and its second pass needs the result of the first.
+The list functions remain for short inputs such as associated data: a stream takes several calls, and an error during it leaves the state unusable.
 
 #### Overlapping and cancelled operations
 
@@ -118,3 +131,5 @@ With `async` functions, a guest can start an operation on a state while another 
 
 - **Overlap.** The second operation returns `invalid_operation` instead of waiting. The Component Model doesn't guarantee an order on backpressured calls, making it impractical to wait. `wasi:sockets` returns an error on overlap as well (`invalid-state` from `tcp-socket.connect` and `send`).
 - **Cancellation.** The state cannot be used any more. A cancelled operation may have absorbed only a part of its input, so a later result would be computed over data the guest did not mean to give, or reuse a nonce.
+
+The rules apply to the `*-via-stream` operations too; the state resources give the details, such as how long such an operation counts as running.

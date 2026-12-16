@@ -72,10 +72,12 @@ interface symmetric {
   ///
   /// **Overlapping and cancelled operations**
   ///
-  /// These rules apply to the `async` methods, and to the `symmetric-batch` functions for each state they are given.
+  /// These rules apply to the `async` and `*-via-stream` methods, and to the `symmetric-batch` functions for each state they are given.
+  /// A `*-via-stream` operation runs until its future resolves, or until it would have resolved if the guest dropped it.
   ///
   /// - One operation runs at a time. An operation called while another one runs returns `invalid_operation` and has no effect.
   /// - A cancelled operation makes the state unusable: later operations return `invalid_operation`. Cancelling an operation before it started has no effect.
+  /// - Dropping the state stops a running `*-via-stream` operation, and its future resolves to `invalid_operation`. Dropping the future doesn't stop it.
   /// - The host wipes the partial output and the secrets of a cancelled operation.
   resource symmetric-state {
     /// Create a new state to absorb and produce data using symmetric operations.
@@ -269,6 +271,18 @@ interface symmetric {
     ///
     /// If too much data has been fed for the algorithm, `overflow` may be thrown.
     absorb: async func(data: list<u8>) -> result<_, error-code>;
+
+    /// Absorb data from a stream into the state.
+    ///
+    /// This has the same effect as a single call to `symmetric-state.absorb()` with all the data of the stream.
+    /// How the data is split over the stream doesn't change the result. In particular, Tuplehash-like constructions add a single tuple.
+    ///
+    /// The returned future resolves when the stream is closed and all of its data was absorbed, or with an error.
+    /// The errors are those of `symmetric-state.absorb()`, and any error except an overlap with another operation leaves the state unusable.
+    ///
+    /// A closed stream doesn't say whether its source failed ([`error-context`](https://github.com/WebAssembly/component-model/blob/6dc9ecfe6ff795c9a14a167d441ac3559c8c3d72/design/mvp/Text.md#-error-context-type)), so the host absorbs a stream that failed halfway as if it were complete.
+    /// If the stream comes from another interface, check that interface's result before using any output of the state, which may otherwise cover truncated data.
+    absorb-via-stream: func(data: stream<u8>) -> future<result<_, error-code>>;
 
     /// Squeeze bytes from the state.
     ///

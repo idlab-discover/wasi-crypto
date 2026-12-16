@@ -172,10 +172,12 @@ interface signatures {
   ///
   /// **Overlapping and cancelled operations**
   ///
-  /// These rules apply to the `async` methods, and to the `signatures-batch` functions for each state they are given.
+  /// These rules apply to the `async` and `*-via-stream` methods, and to the `signatures-batch` functions for each state they are given.
+  /// A `*-via-stream` operation runs until its future resolves, or until it would have resolved if the guest dropped it.
   ///
   /// - One operation runs at a time. An operation called while another one runs returns `invalid_operation` and has no effect.
   /// - A cancelled operation makes the state unusable: later operations return `invalid_operation`. Cancelling an operation before it started has no effect.
+  /// - Dropping the state stops a running `*-via-stream` operation, and its future resolves to `invalid_operation`. Dropping the future doesn't stop it.
   /// - The host wipes the partial output and the secrets of a cancelled operation.
   resource signature-state {
     /// Create a new state to collect data to compute a signature on.
@@ -223,6 +225,18 @@ interface signatures {
     /// re-feeding data after a signature has been produced).
     update: async func(input: list<u8>) -> result<_, error-code>;
 
+    /// Absorb data from a stream into the signature state.
+    ///
+    /// This has the same effect as a single call to `signature-state.update()` with all the data of the stream.
+    /// How the data is split over the stream doesn't change the result.
+    ///
+    /// The returned future resolves when the stream is closed and all of its data was absorbed, or with an error.
+    /// The errors are those of `signature-state.update()`, and any error except an overlap with another operation leaves the state unusable.
+    ///
+    /// A closed stream doesn't say whether its source failed ([`error-context`](https://github.com/WebAssembly/component-model/blob/6dc9ecfe6ff795c9a14a167d441ac3559c8c3d72/design/mvp/Text.md#-error-context-type)), so the host absorbs a stream that failed halfway as if it were complete.
+    /// If the stream comes from another interface, check that interface's result before calling `signature-state.sign()`, or it may sign truncated data.
+    update-via-stream: func(input: stream<u8>) -> future<result<_, error-code>>;
+
     /// Compute a signature for all the data collected up to that point.
     ///
     /// The function can be called multiple times for incremental signing.
@@ -261,6 +275,12 @@ interface signatures {
     ///
     /// This function may return `unsupported_feature` if the selected algorithm doesn't support incremental updates.
     update: async func(input: list<u8>) -> result<_, error-code>;
+
+    /// Absorb data from a stream into the signature verification state.
+    ///
+    /// This is the verification counterpart of `signature-state.update-via-stream()`, and it works the same way.
+    /// In particular, check the result of the stream's source before relying on `signature-verification-state.verify()`, which may otherwise have checked truncated data.
+    update-via-stream: func(input: stream<u8>) -> future<result<_, error-code>>;
 
     /// Check that the given signature verifies for the data collected up to that point.
     ///
