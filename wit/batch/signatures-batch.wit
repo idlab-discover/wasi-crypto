@@ -5,7 +5,7 @@ package wasi:crypto@0.14.0;
 /// The rules of `signature-state` for overlapping and cancelled operations apply to each state given to a function.
 /// A state given more than once runs only its first operation; the others return `invalid_operation`.
 interface signatures-batch {
-  use common.{crypto-errno};
+  use common.{error-code};
   use signatures.{signature-verification-state, signature, signature-state};
 
   /// Compute a batch of signatures.
@@ -17,7 +17,7 @@ interface signatures-batch {
   ///  - `unsupported_feature`: Inconsistent operations within the batch, e.g. not all operations in the batch use the same algorithm.
   ///
   /// If the batch was processed, there is one result for every state, in the
-  /// same order. Each of them is either a signature, or the `crypto-errno`
+  /// same order. Each of them is either a signature, or the `error-code`
   /// error code of the operation that failed.
   ///
   /// Example usage:
@@ -40,7 +40,7 @@ interface signatures-batch {
   ///     let raw_signature = signature.export(SignatureEncoding::Raw).await?;
   /// }
   /// ```
-  sign: async func(states: list<borrow<signature-state>>) -> result<list<result<signature, crypto-errno>>, crypto-errno>;
+  sign: async func(states: list<borrow<signature-state>>) -> result<list<result<signature, error-code>>, error-code>;
 
   /// Verify a batch of signatures.
   ///
@@ -55,7 +55,7 @@ interface signatures-batch {
   ///
   /// If the batch was processed, there is one result for every entry of the
   /// input list, in the same order. Each of them indicates if the
-  /// verification succeeded, or holds the `crypto-errno` error code of the
+  /// verification succeeded, or holds the `error-code` error code of the
   /// operation that failed.
   ///
   /// Example usage:
@@ -73,5 +73,5 @@ interface signatures-batch {
   ///
   /// let results = signatures_batch::verify(&[(&state1, &signature1), (&state2, &signature2)]).await?;
   /// ```
-  verify: async func(states: list<tuple<borrow<signature-verification-state>, borrow<signature>>>) -> result<list<result<_, crypto-errno>>, crypto-errno>;
+  verify: async func(states: list<tuple<borrow<signature-verification-state>, borrow<signature>>>) -> result<list<result<_, error-code>>, error-code>;
 }

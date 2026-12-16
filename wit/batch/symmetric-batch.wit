@@ -5,7 +5,7 @@ package wasi:crypto@0.14.0;
 /// The rules of `symmetric-state` for overlapping and cancelled operations apply to each state given to a function.
 /// A state given more than once runs only its first operation; the others return `invalid_operation`.
 interface symmetric-batch {
-  use common.{crypto-errno, size};
+  use common.{error-code, size};
   use symmetric.{symmetric-tag, symmetric-state};
 
   /// Batch of operations to squeeze bytes from a batch of states.
@@ -22,8 +22,8 @@ interface symmetric-batch {
   ///
   /// If the batch was processed, there is one result for every operation of
   /// the batch, in the same order. Each of them is either the squeezed bytes,
-  /// or the `crypto-errno` error code of the operation that failed.
-  squeeze: async func(batch: list<tuple<borrow<symmetric-state>, size>>) -> result<list<result<list<u8>, crypto-errno>>, crypto-errno>;
+  /// or the `error-code` error code of the operation that failed.
+  squeeze: async func(batch: list<tuple<borrow<symmetric-state>, size>>) -> result<list<result<list<u8>, error-code>>, error-code>;
 
   /// Batch of operations to compute and return a tag for all the data
   /// injected into the state so far.
@@ -39,8 +39,8 @@ interface symmetric-batch {
   ///
   /// If the batch was processed, there is one result for every operation of
   /// the batch, in the same order. Each of them is either a tag,
-  /// or the `crypto-errno` error code of the operation that failed.
-  squeeze-tag: async func(states: list<borrow<symmetric-state>>) -> result<list<result<symmetric-tag, crypto-errno>>, crypto-errno>;
+  /// or the `error-code` error code of the operation that failed.
+  squeeze-tag: async func(states: list<borrow<symmetric-state>>) -> result<list<result<symmetric-tag, error-code>>, error-code>;
 
   /// Perform a batch of symmetric encrypt operations.
   ///
@@ -56,7 +56,7 @@ interface symmetric-batch {
   ///
   /// If the batch was processed, there is one result for every operation of
   /// the batch, in the same order. Each of them is either the ciphertext followed by its tag,
-  /// or the `crypto-errno` error code of the operation that failed.
+  /// or the `error-code` error code of the operation that failed.
   ///
   /// Example usage:
   ///
@@ -66,7 +66,7 @@ interface symmetric-batch {
   ///
   /// let results = symmetric_batch::encrypt(&[(&state1, message1.to_vec()), (&state2, message2.to_vec())]).await?;
   /// ```
-  encrypt: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>>>) -> result<list<result<list<u8>, crypto-errno>>, crypto-errno>;
+  encrypt: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>>>) -> result<list<result<list<u8>, error-code>>, error-code>;
 
   /// Perform a batch of symmetric encrypt operations with detached tags.
   ///
@@ -83,7 +83,7 @@ interface symmetric-batch {
   ///
   /// If the batch was processed, there is one result for every operation of
   /// the batch, in the same order. Each of them is either the ciphertext and its detached tag,
-  /// or the `crypto-errno` error code of the operation that failed.
+  /// or the `error-code` error code of the operation that failed.
   ///
   /// Example usage:
   ///
@@ -93,7 +93,7 @@ interface symmetric-batch {
   ///
   /// let results = symmetric_batch::encrypt_detached(&[(&state1, message1.to_vec()), (&state2, message2.to_vec())]).await?;
   /// ```
-  encrypt-detached: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>>>) -> result<list<result<tuple<list<u8>, symmetric-tag>, crypto-errno>>, crypto-errno>;
+  encrypt-detached: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>>>) -> result<list<result<tuple<list<u8>, symmetric-tag>, error-code>>, error-code>;
 
   /// Perform a batch of symmetric decrypt operations.
   ///
@@ -110,8 +110,8 @@ interface symmetric-batch {
   ///
   /// If the batch was processed, there is one result for every operation of
   /// the batch, in the same order. Each of them is either the decrypted data,
-  /// or the `crypto-errno` error code of the operation that failed.
-  decrypt: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>, size>>) -> result<list<result<list<u8>, crypto-errno>>, crypto-errno>;
+  /// or the `error-code` error code of the operation that failed.
+  decrypt: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>, size>>) -> result<list<result<list<u8>, error-code>>, error-code>;
 
   /// Perform a batch of symmetric decrypt operations with detached tags.
   ///
@@ -127,6 +127,6 @@ interface symmetric-batch {
   ///
   /// If the batch was processed, there is one result for every operation of
   /// the batch, in the same order. Each of them is either the decrypted data,
-  /// or the `crypto-errno` error code of the operation that failed.
-  decrypt-detached: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>, list<u8>>>) -> result<list<result<list<u8>, crypto-errno>>, crypto-errno>;
+  /// or the `error-code` error code of the operation that failed.
+  decrypt-detached: async func(batch: list<tuple<borrow<symmetric-state>, list<u8>, list<u8>>>) -> result<list<result<list<u8>, error-code>>, error-code>;
 }

@@ -5,7 +5,7 @@ interface common {
   type key-id = list<u8>;
 
   /// Error codes.
-  enum crypto-errno {
+  enum error-code {
     /// The requested operation is valid, but not implemented by the host.
     not-implemented,
 

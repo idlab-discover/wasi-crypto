@@ -2,7 +2,7 @@ package wasi:crypto@0.14.0;
 
 /// Symmetric operations.
 interface symmetric {
-  use common.{crypto-errno, size};
+  use common.{error-code, size};
 
   /// A set of options for symmetric operations.
   ///
@@ -27,14 +27,14 @@ interface symmetric {
     /// This is used to set algorithm-specific parameters.
     ///
     /// This function may return `unsupported_option` if an option that doesn't exist for any implemented algorithms is specified.
-    set: func(name: string, value: list<u8>) -> result<_, crypto-errno>;
+    set: func(name: string, value: list<u8>) -> result<_, error-code>;
 
     /// Set or update an integer option.
     ///
     /// This is used to set algorithm-specific parameters.
     ///
     /// This function may return `unsupported_option` if an option that doesn't exist for any implemented algorithms is specified.
-    set-u64: func(name: string, value: u64) -> result<_, crypto-errno>;
+    set-u64: func(name: string, value: u64) -> result<_, error-code>;
   }
 
   /// A symmetric key.
@@ -48,21 +48,21 @@ interface symmetric {
     /// `options` can be `None` to use the default parameters, or an algorithm-specific set of parameters to override.
     ///
     /// This function may return `unsupported_feature` if key generation is not supported by the host for the chosen algorithm, or `unsupported_algorithm` if the algorithm is not supported by the host.
-    generate: static async func(algorithm: string, options: option<borrow<symmetric-options>>) -> result<symmetric-key, crypto-errno>;
+    generate: static async func(algorithm: string, options: option<borrow<symmetric-options>>) -> result<symmetric-key, error-code>;
 
     /// Create a symmetric key from raw material.
     ///
     /// The algorithm is internally stored along with the key, and trying to use the key with an operation expecting a different algorithm will return `invalid_key`.
     ///
     /// The function may also return `unsupported_algorithm` if the algorithm is not supported by the host.
-    %import: static async func(algorithm: string, raw: list<u8>) -> result<symmetric-key, crypto-errno>;
+    %import: static async func(algorithm: string, raw: list<u8>) -> result<symmetric-key, error-code>;
 
     /// Export a symmetric key as raw material.
     ///
     /// This is mainly useful to export a managed key.
     ///
     /// May return `prohibited_operation` if this operation is denied.
-    %export: async func() -> result<list<u8>, crypto-errno>;
+    %export: async func() -> result<list<u8>, error-code>;
   }
 
   /// A state to perform symmetric operations.
@@ -233,7 +233,7 @@ interface symmetric {
     /// let next_key = state.squeeze_key("XOODYAK-128").await?;
     /// // ...
     /// ```
-    open: static async func(algorithm: string, key: option<borrow<symmetric-key>>, options: option<borrow<symmetric-options>>) -> result<symmetric-state, crypto-errno>;
+    open: static async func(algorithm: string, key: option<borrow<symmetric-key>>, options: option<borrow<symmetric-options>>) -> result<symmetric-state, error-code>;
 
     /// Retrieve a parameter from the current state.
     ///
@@ -242,19 +242,19 @@ interface symmetric {
     /// The function may return `option_not_set` if an option was not set, which is different from an empty value.
     ///
     /// It may also return `unsupported_option` if the option doesn't exist for the chosen algorithm.
-    options-get: func(name: string) -> result<list<u8>, crypto-errno>;
+    options-get: func(name: string) -> result<list<u8>, error-code>;
 
     /// Retrieve an integer parameter from the current state.
     ///
     /// The function may return `option_not_set` if an option was not set.
     ///
     /// It may also return `unsupported_option` if the option doesn't exist for the chosen algorithm.
-    options-get-u64: func(name: string) -> result<u64, crypto-errno>;
+    options-get-u64: func(name: string) -> result<u64, error-code>;
 
     /// Clone a symmetric state.
     ///
     /// The function clones the internal state, assigns a new handle to it and returns the new handle.
-    clone: async func() -> result<symmetric-state, crypto-errno>;
+    clone: async func() -> result<symmetric-state, error-code>;
 
     /// Absorb data into the state.
     ///
@@ -268,7 +268,7 @@ interface symmetric {
     /// If the chosen algorithm doesn't accept input data, the `invalid_operation` error code is returned.
     ///
     /// If too much data has been fed for the algorithm, `overflow` may be thrown.
-    absorb: async func(data: list<u8>) -> result<_, crypto-errno>;
+    absorb: async func(data: list<u8>) -> result<_, error-code>;
 
     /// Squeeze bytes from the state.
     ///
@@ -282,7 +282,7 @@ interface symmetric {
     /// Other kinds of algorithms may return `invalid_operation` instead.
     ///
     /// For password-stretching functions, the function can take a long time to complete.
-    squeeze: async func(out-len: size) -> result<list<u8>, crypto-errno>;
+    squeeze: async func(out-len: size) -> result<list<u8>, error-code>;
 
     /// Compute and return a tag for all the data injected into the state so far.
     ///
@@ -293,7 +293,7 @@ interface symmetric {
     /// Other kinds of algorithms may return `invalid_operation` instead.
     ///
     /// For password-stretching functions, the function can take a long time to complete.
-    squeeze-tag: async func() -> result<symmetric-tag, crypto-errno>;
+    squeeze-tag: async func() -> result<symmetric-tag, error-code>;
 
     /// Use the current state to produce a key for a target algorithm.
     ///
@@ -301,7 +301,7 @@ interface symmetric {
     /// For session-based authentication encryption, this returns a key that can be used to resume a session without storing a nonce.
     ///
     /// `invalid_operation` is returned for algorithms not supporting this operation.
-    squeeze-key: async func(algorithm: string) -> result<symmetric-key, crypto-errno>;
+    squeeze-key: async func(algorithm: string) -> result<symmetric-key, error-code>;
 
     /// Return the maximum length of an authentication tag for the current algorithm.
     ///
@@ -310,7 +310,7 @@ interface symmetric {
     /// The returned length may include the encryption mode's padding requirements in addition to the actual tag.
     ///
     /// The output of `symmetric-state.encrypt()` is at most `symmetric-state.max-tag-len()` bytes longer than its input.
-    max-tag-len: func() -> result<size, crypto-errno>;
+    max-tag-len: func() -> result<size, error-code>;
 
     /// Encrypt data with an attached tag.
     ///
@@ -321,7 +321,7 @@ interface symmetric {
     /// The function returns the ciphertext along with the tag.
     ///
     /// `invalid_operation` is returned for algorithms not supporting encryption.
-    encrypt: async func(data: list<u8>) -> result<list<u8>, crypto-errno>;
+    encrypt: async func(data: list<u8>) -> result<list<u8>, error-code>;
 
     /// Encrypt data, with a detached tag.
     ///
@@ -332,7 +332,7 @@ interface symmetric {
     /// The function returns the ciphertext and tag.
     ///
     /// `invalid_operation` is returned for algorithms not supporting encryption.
-    encrypt-detached: async func(data: list<u8>) -> result<tuple<list<u8>, symmetric-tag>, crypto-errno>;
+    encrypt-detached: async func(data: list<u8>) -> result<tuple<list<u8>, symmetric-tag>, error-code>;
 
     /// Decrypt data with an attached tag.
     ///
@@ -351,7 +351,7 @@ interface symmetric {
     /// `invalid_tag` is returned if the tag didn't verify.
     ///
     /// `invalid_operation` is returned for algorithms not supporting decryption.
-    decrypt: async func(data: list<u8>, out-len: size) -> result<list<u8>, crypto-errno>;
+    decrypt: async func(data: list<u8>, out-len: size) -> result<list<u8>, error-code>;
 
     /// Decrypt data, with a detached tag.
     ///
@@ -366,14 +366,14 @@ interface symmetric {
     /// `invalid_tag` is returned if the tag verification failed.
     ///
     /// `invalid_operation` is returned for algorithms not supporting decryption.
-    decrypt-detached: async func(data: list<u8>, raw-tag: list<u8>) -> result<list<u8>, crypto-errno>;
+    decrypt-detached: async func(data: list<u8>, raw-tag: list<u8>) -> result<list<u8>, error-code>;
 
     /// Make it impossible to recover the previous state.
     ///
     /// This operation is supported by some systems keeping a rolling state over an entire session, for forward security.
     ///
     /// `invalid_operation` is returned for algorithms not supporting ratcheting.
-    ratchet: async func() -> result<_, crypto-errno>;
+    ratchet: async func() -> result<_, error-code>;
   }
 
   /// An authentication tag.
@@ -417,6 +417,6 @@ interface symmetric {
     /// let computed_tag = state.squeeze_tag().await?;
     /// computed_tag.verify(expected_raw_tag)?;
     /// ```
-    verify: func(expected-raw-tag: list<u8>) -> result<_, crypto-errno>;
+    verify: func(expected-raw-tag: list<u8>) -> result<_, error-code>;
   }
 }

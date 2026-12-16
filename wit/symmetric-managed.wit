@@ -8,7 +8,7 @@ package wasi:crypto@0.14.0;
 ///
 /// __(optional)__
 interface symmetric-managed {
-  use common.{crypto-errno, version};
+  use common.{error-code, version};
   use secrets-manager.{secrets-manager};
   use symmetric.{symmetric-key, symmetric-options};
 
@@ -22,12 +22,12 @@ interface symmetric-managed {
   ///
   /// The function returns the `unsupported_feature` error code if secrets management facilities are not supported by the host,
   /// or `unsupported_algorithm` if the host does not support the algorithm or cannot create a key for it.
-  generate-managed: async func(secrets-manager: borrow<secrets-manager>, algorithm: string, options: option<borrow<symmetric-options>>) -> result<symmetric-key, crypto-errno>;
+  generate-managed: async func(secrets-manager: borrow<secrets-manager>, algorithm: string, options: option<borrow<symmetric-options>>) -> result<symmetric-key, error-code>;
 
   /// Store a symmetric key into the secrets manager.
   ///
   /// On success, the function returns the key identifier.
-  store-managed: async func(secrets-manager: borrow<secrets-manager>, symmetric-key: borrow<symmetric-key>) -> result<symmetric-key-id, crypto-errno>;
+  store-managed: async func(secrets-manager: borrow<secrets-manager>, symmetric-key: borrow<symmetric-key>) -> result<symmetric-key-id, error-code>;
 
   /// Replace a managed symmetric key.
   ///
@@ -47,17 +47,17 @@ interface symmetric-managed {
   /// Finally, `prohibited_operation` can be returned if `symmetric-key-new` wasn't created by the secrets manager, and the secrets manager prohibits imported keys.
   ///
   /// If the operation succeeded, the new version is returned.
-  replace-managed: async func(secrets-manager: borrow<secrets-manager>, symmetric-key-old: symmetric-key, symmetric-key-new: borrow<symmetric-key>) -> result<version, crypto-errno>;
+  replace-managed: async func(secrets-manager: borrow<secrets-manager>, symmetric-key-old: symmetric-key, symmetric-key-new: borrow<symmetric-key>) -> result<version, error-code>;
 
   /// Return the key identifier and version of a managed symmetric key.
   ///
   /// If the key is not managed, `unsupported_feature` is returned instead.
-  id: async func(symmetric-key: borrow<symmetric-key>) -> result<tuple<symmetric-key-id, version>, crypto-errno>;
+  id: async func(symmetric-key: borrow<symmetric-key>) -> result<tuple<symmetric-key-id, version>, error-code>;
 
   /// Return a managed symmetric key from a key identifier.
   ///
   /// `symmetric-key-version` can be set to `version.latest` to retrieve the most recent version of a symmetric key.
   ///
   /// If no key matching the provided information is found, `not_found` is returned instead.
-  from-id: async func(secrets-manager: borrow<secrets-manager>, symmetric-key-id: symmetric-key-id, symmetric-key-version: version) -> result<symmetric-key, crypto-errno>;
+  from-id: async func(secrets-manager: borrow<secrets-manager>, symmetric-key-id: symmetric-key-id, symmetric-key-version: version) -> result<symmetric-key, error-code>;
 }

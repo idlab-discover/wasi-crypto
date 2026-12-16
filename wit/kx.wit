@@ -2,7 +2,7 @@ package wasi:crypto@0.14.0;
 
 /// Key exchange operations.
 interface kx {
-  use common.{crypto-errno, keypair-encoding, publickey-encoding, secretkey-encoding};
+  use common.{error-code, keypair-encoding, publickey-encoding, secretkey-encoding};
 
   /// A set of options for key exchange algorithms.
   ///
@@ -18,14 +18,14 @@ interface kx {
     /// This is used to set algorithm-specific parameters.
     ///
     /// This function may return `unsupported_option` if an option that doesn't exist for any implemented algorithms is specified.
-    set: func(name: string, value: list<u8>) -> result<_, crypto-errno>;
+    set: func(name: string, value: list<u8>) -> result<_, error-code>;
 
     /// Set or update an integer option.
     ///
     /// This is used to set algorithm-specific parameters.
     ///
     /// This function may return `unsupported_option` if an option that doesn't exist for any implemented algorithms is specified.
-    set-u64: func(name: string, value: u64) -> result<_, crypto-errno>;
+    set-u64: func(name: string, value: u64) -> result<_, error-code>;
   }
 
   /// A key pair, for key exchange mechanisms.
@@ -47,7 +47,7 @@ interface kx {
     /// ```rust
     /// let kp = KxKeypair::generate("X25519", None).await?;
     /// ```
-    generate: static async func(algorithm: string, options: option<borrow<kx-options>>) -> result<kx-keypair, crypto-errno>;
+    generate: static async func(algorithm: string, options: option<borrow<kx-options>>) -> result<kx-keypair, error-code>;
 
     /// Import a key pair.
     ///
@@ -56,23 +56,23 @@ interface kx {
     /// It may return `unsupported_encoding` if the encoding scheme is not supported, or `invalid_key` if the key cannot be decoded.
     ///
     /// The function may also return `unsupported_algorithm` if the algorithm is not supported by the host.
-    %import: static async func(algorithm: string, encoded: list<u8>, encoding: keypair-encoding) -> result<kx-keypair, crypto-errno>;
+    %import: static async func(algorithm: string, encoded: list<u8>, encoding: keypair-encoding) -> result<kx-keypair, error-code>;
 
     /// Create a key pair from a public key and a secret key.
     ///
     /// The function returns `incompatible_keys` if the keys were created for incompatible algorithms.
-    from-pk-and-sk: static async func(publickey: borrow<kx-publickey>, secretkey: borrow<kx-secretkey>) -> result<kx-keypair, crypto-errno>;
+    from-pk-and-sk: static async func(publickey: borrow<kx-publickey>, secretkey: borrow<kx-secretkey>) -> result<kx-keypair, error-code>;
 
     /// Export a key pair as the given encoding format.
     ///
     /// May return `prohibited_operation` if this operation is denied or `unsupported_encoding` if the encoding is not supported.
-    %export: async func(encoding: keypair-encoding) -> result<list<u8>, crypto-errno>;
+    %export: async func(encoding: keypair-encoding) -> result<list<u8>, error-code>;
 
     /// Get the public key of a key pair.
-    publickey: async func() -> result<kx-publickey, crypto-errno>;
+    publickey: async func() -> result<kx-publickey, error-code>;
 
     /// Get the secret key of a key pair.
-    secretkey: async func() -> result<kx-secretkey, crypto-errno>;
+    secretkey: async func() -> result<kx-secretkey, error-code>;
   }
 
   /// A public key, for key exchange mechanisms.
@@ -84,22 +84,22 @@ interface kx {
     /// It may also return `invalid_key` if the key doesn't appear to match the supplied algorithm.
     ///
     /// Finally, the function may return `unsupported_algorithm` if the algorithm is not supported by the host.
-    %import: static async func(algorithm: string, encoded: list<u8>, encoding: publickey-encoding) -> result<kx-publickey, crypto-errno>;
+    %import: static async func(algorithm: string, encoded: list<u8>, encoding: publickey-encoding) -> result<kx-publickey, error-code>;
 
     /// Compute the public key for a secret key.
-    from-secretkey: static async func(sk: borrow<kx-secretkey>) -> result<kx-publickey, crypto-errno>;
+    from-secretkey: static async func(sk: borrow<kx-secretkey>) -> result<kx-publickey, error-code>;
 
     /// Export a public key as the given encoding format.
     ///
     /// May return `unsupported_encoding` if the encoding is not supported.
-    %export: async func(encoding: publickey-encoding) -> result<list<u8>, crypto-errno>;
+    %export: async func(encoding: publickey-encoding) -> result<list<u8>, error-code>;
 
     /// Check that a public key is valid and in canonical form.
     ///
     /// This function may perform stricter checks than those made during importation at the expense of additional CPU cycles.
     ///
     /// The function returns `invalid_key` if the public key didn't pass the checks.
-    verify: async func() -> result<_, crypto-errno>;
+    verify: async func() -> result<_, error-code>;
 
     /// Create a shared secret and encrypt it for the given public key.
     ///
@@ -107,7 +107,7 @@ interface kx {
     /// If a selected algorithm doesn't support it, `invalid_operation` is returned.
     ///
     /// On success, both the shared secret and its encrypted version are returned.
-    encapsulate: async func() -> result<tuple<list<u8>, list<u8>>, crypto-errno>;
+    encapsulate: async func() -> result<tuple<list<u8>, list<u8>>, error-code>;
   }
 
   /// A secret key, for key exchange mechanisms.
@@ -125,12 +125,12 @@ interface kx {
     /// ```rust
     /// let sk = KxSecretkey::import("X25519", encoded, SecretkeyEncoding::Raw).await?;
     /// ```
-    %import: static async func(algorithm: string, encoded: list<u8>, encoding: secretkey-encoding) -> result<kx-secretkey, crypto-errno>;
+    %import: static async func(algorithm: string, encoded: list<u8>, encoding: secretkey-encoding) -> result<kx-secretkey, error-code>;
 
     /// Export a secret key as the given encoding format.
     ///
     /// May return `unsupported_encoding` if the encoding is not supported.
-    %export: async func(encoding: secretkey-encoding) -> result<list<u8>, crypto-errno>;
+    %export: async func(encoding: secretkey-encoding) -> result<list<u8>, error-code>;
 
     /// Perform a simple Diffie-Hellman key exchange.
     ///
@@ -138,11 +138,11 @@ interface kx {
     /// The algorithm also has to support this kind of key exchange. If this is not the case, the `invalid_operation` error is returned.
     ///
     /// Otherwise, a raw shared key is returned, and can be imported as a symmetric key.
-    dh: async func(pk: borrow<kx-publickey>) -> result<list<u8>, crypto-errno>;
+    dh: async func(pk: borrow<kx-publickey>) -> result<list<u8>, error-code>;
 
     /// Decapsulate an encapsulated secret created with `kx-publickey.encapsulate()`.
     ///
     /// Return the secret, or `verification_failed` on error.
-    decapsulate: async func(encapsulated-secret: list<u8>) -> result<list<u8>, crypto-errno>;
+    decapsulate: async func(encapsulated-secret: list<u8>) -> result<list<u8>, error-code>;
   }
 }
