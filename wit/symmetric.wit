@@ -69,6 +69,14 @@ interface symmetric {
   ///
   /// The state is not reset nor invalidated after an operation has been performed.
   /// Incremental updates and sessions are thus supported.
+  ///
+  /// **Overlapping and cancelled operations**
+  ///
+  /// These rules apply to the `async` methods, and to the `symmetric-batch` functions for each state they are given.
+  ///
+  /// - One operation runs at a time. An operation called while another one runs returns `invalid_operation` and has no effect.
+  /// - A cancelled operation makes the state unusable: later operations return `invalid_operation`. Cancelling an operation before it started has no effect.
+  /// - The host wipes the partial output and the secrets of a cancelled operation.
   resource symmetric-state {
     /// Create a new state to absorb and produce data using symmetric operations.
     ///

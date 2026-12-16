@@ -96,6 +96,8 @@ interface common {
     ///
     /// For example, the `symmetric-state.encrypt()` function cannot complete if the selected construction is a key derivation function.
     /// This error code will be returned instead.
+    ///
+    /// It is also returned when another operation is still running on the same state, and by a state that cannot be used any more because an operation on it was cancelled.
     invalid-operation,
 
     /// A nonce is required.

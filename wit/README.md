@@ -106,3 +106,14 @@ Since version 0.14.0, the WIT uses what WASI 0.3 offers.
 | Other functions that access a key, or compute something with a key or a state | `async func` | They may have to wait for a hardware accelerator, a hardware security module or a key store. A function that isn't `async` traps if it has to wait, and making it `async` later would be a breaking change. |
 | `timestamp` | `wasi:clocks/system-clock.instant` | Reuses the existing WASI type. |
 
+#### Overlapping and cancelled operations
+
+The docs of `symmetric-state` and `signature-state` define what happens when operations on a state overlap or are cancelled.
+WITX needs no such rules, because its calls are synchronous: a call blocks its thread until it returns, and cannot be stopped halfway.
+Two calls on the same state can only overlap when they come from different threads.
+For that case, WITX requires every handle to be thread-safe ([Handles](../docs/wasi-crypto.md#handles)), and the reference implementation makes the second call wait for the first one.
+
+With `async` functions, a guest can start an operation on a state while another one on it is still running, without using threads, and it can cancel an operation before it returns.
+
+- **Overlap.** The second operation returns `invalid_operation` instead of waiting. The Component Model doesn't guarantee an order on backpressured calls, making it impractical to wait. `wasi:sockets` returns an error on overlap as well (`invalid-state` from `tcp-socket.connect` and `send`).
+- **Cancellation.** The state cannot be used any more. A cancelled operation may have absorbed only a part of its input, so a later result would be computed over data the guest did not mean to give, or reuse a nonce.

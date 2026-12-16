@@ -1,6 +1,9 @@
 package wasi:crypto@0.14.0;
 
 /// Digital Signature Batch Operations
+///
+/// The rules of `signature-state` for overlapping and cancelled operations apply to each state given to a function.
+/// A state given more than once runs only its first operation; the others return `invalid_operation`.
 interface signatures-batch {
   use common.{crypto-errno};
   use signatures.{signature-verification-state, signature, signature-state};

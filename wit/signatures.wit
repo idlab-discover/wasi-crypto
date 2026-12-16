@@ -169,6 +169,14 @@ interface signatures {
   /// After a signature has been computed, the state remains valid for further operations.
   ///
   /// A subsequent signature would sign all the data accumulated since the creation of the state object.
+  ///
+  /// **Overlapping and cancelled operations**
+  ///
+  /// These rules apply to the `async` methods, and to the `signatures-batch` functions for each state they are given.
+  ///
+  /// - One operation runs at a time. An operation called while another one runs returns `invalid_operation` and has no effect.
+  /// - A cancelled operation makes the state unusable: later operations return `invalid_operation`. Cancelling an operation before it started has no effect.
+  /// - The host wipes the partial output and the secrets of a cancelled operation.
   resource signature-state {
     /// Create a new state to collect data to compute a signature on.
     ///
@@ -225,6 +233,8 @@ interface signatures {
   }
 
   /// A state to absorb signed data to be verified.
+  ///
+  /// Its operations follow the same rules as those of `signature-state` when they overlap or are cancelled.
   resource signature-verification-state {
     /// Create a new state to collect data to verify a signature on.
     ///
