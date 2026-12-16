@@ -1,6 +1,12 @@
-# WASI Crypto for WASI 0.2+
+# WASI Crypto for WASI 0.3+
 
-This directory contains the WIT API for WASI 0.2+.
+This directory contains the WIT API for WASI 0.3+.
+The last version for WASI 0.2 is 0.13.0.
+
+[`docs/wasi-crypto.md`](../docs/wasi-crypto.md) describes the WITX API, and has not been updated for the WIT.
+Its explanation of the concepts and algorithms still helps, but where it differs from the WIT files, the WIT files apply.
+For example, it describes `*_close` functions, array outputs and guest-supplied scratch buffers, which don't exist here.
+All the differences are listed in [Made changes](#made-changes).
 
 ## Status
 
