@@ -195,7 +195,4 @@ interface common {
 
   /// Size of a value.
   type size = u32;
-
-  /// A UNIX timestamp, in seconds since 01/01/1970.
-  type timestamp = u64;
 }

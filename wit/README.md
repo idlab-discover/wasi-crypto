@@ -36,6 +36,8 @@ No family depends on another family or on the secrets manager, so a host can, fo
 | `symmetric-batch`    | Optional, not in the world | `common`, `symmetric`                     |
 | `signatures-batch`   | Optional, not in the world | `common`, `signatures`                    |
 
+`external-secrets` also uses the `instant` type of `wasi:clocks/system-clock`, which is in [`deps/`](deps/).
+
 The `imports` world in [`world.wit`](world.wit) imports every interface except the batch ones.
 
 ## Made changes
@@ -93,4 +95,12 @@ The `imports` world in [`world.wit`](world.wit) imports every interface except t
 | **`symmetric_state_squeeze_key` parameter `alg_str`**                                                    | `algorithm`                                                                                                                                                | Renamed to match the other functions that take an algorithm. Since version 0.13.0.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Optional managed-key functions** (`keypair_generate_managed`, `symmetric_key_id`, ...)                 | Optional interfaces `symmetric-managed`, `signatures-managed`, `kx-managed`; `secrets-manager` and its options in the optional `secrets-manager` interface | WIT can't mark a function as optional, so optional functionality lives in separate interfaces, as in `wasi:keyvalue` (`atomics`, `batch`). These functions take resources from two interfaces, so they stay free functions.                                                                                                                                                                                                                                                             |
 | **Module `wasi_ephemeral_crypto_external_secrets`** (`external_secret_store(secrets_manager, ...)`, ...) | Optional interface `external-secrets` with free functions `store`, `replace`, `from-id`, `invalidate`, `encapsulate`, `decapsulate`                        | These functions only take a `secrets-manager`, so they could be its methods. They stay in their own interface so that external secrets remain optional on their own: a host can offer a secrets manager for managed keys without external secret storage, as `wasi:keyvalue` keeps `atomics` and `batch` apart from `store`. The `external-secret-` prefix was dropped because the interface name already provides it.                                                                  |
+
+### WASI 0.3
+
+Since version 0.14.0, the WIT uses what WASI 0.3 offers.
+
+| WITX | WIT | Notes |
+| ---- | --- | ----- |
+| `timestamp` | `wasi:clocks/system-clock.instant` | Reuses the existing WASI type. |
 
