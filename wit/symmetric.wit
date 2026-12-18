@@ -298,6 +298,15 @@ interface symmetric {
     /// For password-stretching functions, the function can take a long time to complete.
     squeeze: async func(out-len: size) -> result<list<u8>, error-code>;
 
+    /// Squeeze bytes from the state into a stream.
+    ///
+    /// This has the same effect as `symmetric-state.squeeze()` with the same `out-len`.
+    ///
+    /// The returned future resolves when the guest has read all `out-len` bytes, or with an error, which also closes the stream.
+    /// The errors are those of `symmetric-state.squeeze()`, and any error except an overlap with another operation leaves the state unusable.
+    /// Dropping the stream early cancels the operation.
+    squeeze-via-stream: func(out-len: u64) -> tuple<stream<u8>, future<result<_, error-code>>>;
+
     /// Compute and return a tag for all the data injected into the state so far.
     ///
     /// - **MAC functions**: returns a tag authenticating the absorbed data.

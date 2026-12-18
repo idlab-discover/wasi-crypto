@@ -105,6 +105,7 @@ Since version 0.14.0, the WIT uses what WASI 0.3 offers.
 | `in_progress`, and calling the function again with the same parameters | `async func` | For key pair generation and password stretching. The caller waits for the result instead of polling, so the `in-progress` error code was removed. |
 | Other functions that access a key, or compute something with a key or a state | `async func` | They may have to wait for a hardware accelerator, a hardware security module or a key store. A function that isn't `async` traps if it has to wait, and making it `async` later would be a breaking change. |
 | `symmetric_state_absorb`, `signature_state_update` and `signature_verification_state_update` | `absorb` and `update` with a `list<u8>`, or `absorb-via-stream` and `update-via-stream` with a `stream<u8>` | See [Streams](#streams). |
+| `symmetric_state_squeeze` into a guest buffer | `squeeze` returning a `list<u8>`, or `squeeze-via-stream` returning a `stream<u8>` | See [Streams](#streams). |
 | `timestamp` | `wasi:clocks/system-clock.instant` | Reuses the existing WASI type. |
 | `$crypto_errno` | `error-code` | The name that `wasi:filesystem`, `wasi:sockets` and `wasi:http` use. |
 
@@ -119,6 +120,9 @@ Its chunks carry no meaning, because the Component Model splits a stream whereve
 So a long input can arrive in pieces and still be one tuple of a Tuplehash-like construction, and a guest can pass on a stream from another interface, such as a `wasi:filesystem` file or a `wasi:http` body, without reading it.
 Whether the host needs the whole input in memory depends on the algorithm: a hash function processes it as it arrives, while Ed25519 signing reads the message twice, and its second pass needs the result of the first.
 The list functions remain for short inputs such as associated data: a stream takes several calls, and an error during it leaves the state unusable.
+
+**Output.** `squeeze-via-stream` is for long outputs, such as those of an extendable-output function, and returns a stream and a `future`.
+Its length is a `u64` fixed in advance, because the output (Argon2) or the state after the squeeze (Xoodyak) depends on it.
 
 #### Overlapping and cancelled operations
 
