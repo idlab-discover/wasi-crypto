@@ -5,7 +5,7 @@ package wasi:crypto@0.14.0;
 /// The rules of `symmetric-state` for overlapping and cancelled operations apply to each state given to a function.
 /// A state given more than once runs only its first operation; the others return `invalid_operation`.
 interface symmetric-batch {
-  use common.{error-code, size};
+  use types.{error-code, size};
   use symmetric.{symmetric-tag, symmetric-state};
 
   /// Batch of operations to squeeze bytes from a batch of states.

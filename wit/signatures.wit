@@ -2,7 +2,7 @@ package wasi:crypto@0.14.0;
 
 /// Digital signatures.
 interface signatures {
-  use common.{error-code, keypair-encoding, publickey-encoding, secretkey-encoding};
+  use types.{error-code, keypair-encoding, publickey-encoding, secretkey-encoding};
 
   /// Encoding to use for importing or exporting a signature.
   enum signature-encoding {

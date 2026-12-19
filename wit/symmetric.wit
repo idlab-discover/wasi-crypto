@@ -2,7 +2,7 @@ package wasi:crypto@0.14.0;
 
 /// Symmetric operations.
 interface symmetric {
-  use common.{error-code, size};
+  use types.{error-code, size};
 
   /// A set of options for symmetric operations.
   ///

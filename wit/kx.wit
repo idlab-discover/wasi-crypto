@@ -2,7 +2,7 @@ package wasi:crypto@0.14.0;
 
 /// Key exchange operations.
 interface kx {
-  use common.{error-code, keypair-encoding, publickey-encoding, secretkey-encoding};
+  use types.{error-code, keypair-encoding, publickey-encoding, secretkey-encoding};
 
   /// A set of options for key exchange algorithms.
   ///
